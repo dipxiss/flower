@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b0e">
+<title>Сияющий цветок</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#090b0e;color:#f8eee5}
+body{font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #e8b5a9;outline-offset:4px}
+.stage{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#111619 0%,#090b0e 59%,#07090b 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1.5s ease;opacity:1}
+.stage:not(.opened) canvas{opacity:.34}
+.intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;transition:opacity .7s ease,visibility .7s;z-index:2}
+.opened .intro{opacity:0;visibility:hidden;pointer-events:none}
+.flower-icon{width:48px;height:48px;margin:0 0 23px;filter:drop-shadow(0 0 12px #f1b9ac55)}
+h1{font-size:clamp(29px,4.7vw,50px);font-weight:500;line-height:1.13;margin:0;color:#fff4e9;text-shadow:0 2px 22px #090b0e}
+.subtitle{font-size:clamp(17px,2.1vw,22px);font-style:italic;color:#d4c5ba;margin:9px 0 31px}
+.open{border:1px solid #8e7770;border-radius:100px;padding:14px 34px;background:linear-gradient(180deg,#30292a,#19191c);color:#fff3e8;font-size:19px;font-weight:bold;box-shadow:0 0 24px #e2a99d15;transition:background .2s,transform .2s}
+.open:hover{background:#393032;transform:translateY(-2px)}
+.hint,.settings,.field-label,.action,.status{font-family:system-ui,sans-serif}
+.hint{font-size:12px;letter-spacing:.035em;color:#a89c95;margin-top:22px}
+.message{position:absolute;bottom:8%;left:50%;width:min(440px,88%);max-height:65%;overflow:auto;padding:22px 26px;text-align:center;opacity:0;transform:translate(-50%,12px);transition:opacity 1s ease 2.8s,transform 1s ease 2.8s;pointer-events:none;text-shadow:0 2px 14px #000;border:1px solid #735b50;border-radius:20px;background:linear-gradient(145deg,#262125ed,#15171aef);box-shadow:0 14px 50px #0008}
+.opened .message{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.eyebrow{font-size:10px;letter-spacing:.22em;color:#e3b2a5}
+.message h2{font-size:clamp(23px,3.8vw,38px);font-weight:500;line-height:1.15;margin:7px 0 12px;color:#ffe9db}
+.wish{font-size:clamp(21px,3vw,34px);line-height:1.25;overflow-wrap:anywhere;white-space:pre-wrap}
+.signature{font-size:clamp(13px,1.8vw,18px);font-style:italic;color:#c3b4aa;margin-top:9px;overflow-wrap:anywhere}
+.settings,.again{position:absolute;z-index:3;bottom:14px;border:0;background:#101114b0;color:#b9aaa1;border-radius:30px;padding:8px 13px;font-size:12px}
+.settings{right:14px}.again{left:14px;display:none;font-family:system-ui,sans-serif}
+.opened .again{display:block}
+.settings:hover,.again:hover{color:#fff1e5;background:#292428}
+dialog{width:min(440px,calc(100% - 32px));max-height:90vh;overflow:auto;border:1px solid #584842;border-radius:22px;background:#17171b;color:#f8eee5;padding:25px;box-shadow:0 18px 70px #0009}
+dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+dialog h2{margin:0 0 8px;font-size:27px;font-weight:500}
+dialog p{margin:0 0 19px;color:#c8b9af;font:14px/1.5 system-ui,sans-serif}
+.field-label{display:block;font-size:13px;color:#dfcfc4;margin:13px 0 6px}
+input,textarea{width:100%;color:#fff2e8;background:#242226;border:1px solid #534640;border-radius:10px;padding:10px 12px;font:16px/1.4 system-ui,sans-serif}
+textarea{resize:vertical;min-height:76px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.action{border:1px solid #625049;background:#2c2526;color:#f8eee5;border-radius:12px;padding:10px 13px;font-size:14px}
+.primary{background:#e8b5a9;color:#231715;border-color:#e8b5a9;font-weight:600}
+.status{color:#d9b6a8;font-size:12px;margin-top:12px;min-height:16px;overflow-wrap:anywhere}
+@media(max-height:520px){.flower-icon{width:32px;height:32px;margin-bottom:10px}.subtitle{margin:5px 0 13px}.hint{margin-top:10px}.open{padding:9px 22px}.message{bottom:8%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0ms!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+<canvas id="scene" role="img" aria-label="Цветок из светящихся букв"></canvas>
+<section class="intro">
+<svg class="flower-icon" viewBox="0 0 50 50" aria-hidden="true">
+<g fill="#eab6ac" transform="translate(25 25)">
+<ellipse cy="-13" rx="8" ry="12"/><ellipse cy="-13" rx="8" ry="12" transform="rotate(72)"/>
+<ellipse cy="-13" rx="8" ry="12" transform="rotate(144)"/><ellipse cy="-13" rx="8" ry="12" transform="rotate(216)"/>
+<ellipse cy="-13" rx="8" ry="12" transform="rotate(288)"/></g><circle cx="25" cy="25" r="5" fill="#ffe5c7"/>
+</svg>
+<h1>У меня для тебя кое-что…</h1>
+<p class="subtitle">Пусть согревает.</p>
+<button class="open" id="openGift">Открыть подарок</button>
+<div class="hint">НАЖМИ — И ЦВЕТОК РАСПУСТИТСЯ</div>
+</section>
+<section class="message" aria-live="polite">
+<div class="eyebrow">ДЛЯ ТЕБЯ</div>
+<h2>Сияющие лилии</h2>
+<div class="wish" id="wish"></div>
+<div class="signature" id="signature"></div>
+</section>
+<button class="again" id="again">↺ Заново</button>
+<button class="settings" id="settings">Настроить</button>
+</main>
+<dialog id="editor">
+<h2>Настроить открытку</h2>
+<p>Укажи получателя, отправителя и пожелание.</p>
+<form id="editForm">
+<label class="field-label" for="to">Кому</label><input id="to" maxlength="100">
+<label class="field-label" for="from">От кого</label><input id="from" maxlength="100">
+<label class="field-label" for="wishInput">Пожелание</label><textarea id="wishInput" maxlength="500"></textarea>
+<div class="actions">
+<button class="action primary" type="submit">Применить</button>
+<button class="action" id="download" type="button">Скачать открытку</button>
+<button class="action" id="copy" type="button">Копировать ссылку</button>
+<button class="action" id="cancel" type="button">Закрыть</button>
+</div>
+<div class="status" id="status" role="status"></div>
+</form>
+</dialog>
+<script id="defaults" type="application/json">{"to":"хуесос 3","from":"дипсиса","wish":"сосихуй"}</script>
+<script>
+const $=id=>document.getElementById(id);
+const base=JSON.parse($('defaults').textContent);
+const params=new URLSearchParams(location.search);
+let card=Object.fromEntries(['to','from','wish'].map(k=>[k,params.has(k)?params.get(k).slice(0,k==='wish'?500:100):base[k]]));
+function renderCard(){
+  $('wish').textContent=card.wish;
+  $('signature').textContent=[card.to?'Для '+card.to:'',card.from?'От '+card.from:''].filter(Boolean).join(' · ');
+}
+renderCard();
+const stage=$('stage'),canvas=$('scene'),ctx=canvas.getContext('2d');
+let width=0,height=0,dpr=1,scale=1,ox=0,oy=0,stretch=1,opened=false,progress=0,started=0,raf=0,lastFrame=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let seed=721;
+function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const letters='АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЭЮЯ',particles=[];
+function point(x,y,h,s,l,size,kind,z=0){
+  particles.push({x,y,z,h,s,l,size,kind,ch:letters[Math.floor(random()*letters.length)],phase:random()*Math.PI*2,j:random()});
+}
+// Six curved petals made of small letters.
+const cx=450,cy=338;
+for(let p=0;p<6;p++){
+  const angle=-Math.PI/2+p*Math.PI/3,length=[335,330,285,270,300,330][p];
+  for(let i=0;i<630;i++){
+    const t=Math.pow(random(),.78),breadth=Math.pow(Math.sin(Math.PI*t),.78)*(p%2?108:121);
+    const u=random()*2-1,side=u*breadth,along=12+t*length,bend=Math.sin(t*Math.PI)*(p%2?18:-18);
+    const x=cx+Math.cos(angle)*along-Math.sin(angle)*(side+bend);
+    const y=cy+Math.sin(angle)*along+Math.cos(angle)*(side+bend);
+    const hue=t<.24?73+random()*25:345+random()*29;
+    const depth=95*t*t-30*Math.sin(Math.PI*t)+u*12*Math.sin(Math.PI*t);
+    point(x,y,hue%360,28+random()*25,55+random()*20+Math.abs(u)*4,11+random()*7,'petal',depth);
+  }
+}
+// Stem and tapered leaves.
+for(let i=0;i<630;i++){
+  const t=random(),y=365+t*670,x=450+17*Math.sin(t*5.1)+(random()-.5)*(10+13*(1-t));
+  point(x,y,132+random()*35,20+random()*19,36+random()*22,10+random()*6,'stem');
+}
+for(const leaf of [{y:675,dx:-132,dy:-87},{y:817,dx:105,dy:-60},{y:552,dx:99,dy:-72}]){
+  for(let i=0;i<250;i++){
+    const t=random(),spread=Math.sin(Math.PI*t)*(random()-.5)*38;
+    point(457+leaf.dx*t,leaf.y+leaf.dy*t+spread,130+random()*33,23+random()*19,38+random()*24,10+random()*6,'stem',leaf.dx*t*.28);
+  }
+}
+function resize(){
+  width=stage.clientWidth;height=stage.clientHeight;dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  scale=Math.min(width/900,height/1120);
+  const vertical=Math.min(height/1120,scale*1.65);
+  stretch=vertical/scale;ox=(width-900*scale)/2;oy=(height-1100*vertical)/2;
+  draw(performance.now());
+}
+function draw(now){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+  ctx.translate(ox,oy);ctx.scale(scale,scale);
+  let t=progress;
+  if(opened&&started&&!reduce.matches){t=Math.min(1,(now-started)/1700);progress=t}
+  else if(opened)t=progress=1;
+  const ease=1-Math.pow(1-t,3);
+  const elapsed=opened&&!reduce.matches?Math.max(0,(now-started)/1000):0;
+  const angle=(elapsed-.6*(1-Math.exp(-elapsed/.6)))*Math.PI*2/12;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  let lastSize=0;
+  for(const p of particles){
+    const petal=p.kind==='petal',x=petal?cx+(p.x-cx)*(.79+.21*ease):p.x,y=petal?cy+(p.y-cy)*(.79+.21*ease):p.y;
+    const dx=x-cx,rotX=dx*cos+p.z*sin,rotZ=-dx*sin+p.z*cos;
+    const perspective=1100/(1100-rotZ);
+    const screenX=cx+rotX*perspective,screenY=cy+(y-cy)*perspective;
+    const glimmer=.86+.11*Math.sin(now*.0013+p.phase);
+    const alpha=(.52+p.j*.43)*glimmer*(petal?(.77+.23*ease):1);
+    const sz=Math.round(Math.max(p.size,7/scale));
+    if(sz!==lastSize){ctx.font=sz+'px Georgia, serif';lastSize=sz}
+    ctx.fillStyle='hsla('+p.h+','+p.s+'%,'+p.l+'%,'+alpha+')';ctx.fillText(p.ch,screenX,screenY*stretch);
+  }
+}
+function frame(now){if(now-lastFrame>=32||reduce.matches){draw(now);lastFrame=now}if(!reduce.matches)raf=requestAnimationFrame(frame)}
+function animate(){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
+function openGift(){
+  opened=true;started=performance.now();progress=0;stage.classList.add('opened');
+  $('openGift').blur();$('again').focus({preventScroll:true});animate();
+}
+function reset(){
+  opened=false;progress=0;stage.classList.remove('opened');$('openGift').focus({preventScroll:true});animate();
+}
+$('openGift').addEventListener('click',openGift);
+$('again').addEventListener('click',reset);
+function fillEditor(){
+  $('to').value=card.to;$('from').value=card.from;$('wishInput').value=card.wish;$('status').textContent='';
+}
+function readEditor(){return {to:$('to').value.trim(),from:$('from').value.trim(),wish:$('wishInput').value.trim()}}
+$('settings').addEventListener('click',()=>{fillEditor();$('editor').showModal()});
+$('cancel').addEventListener('click',()=>$('editor').close());
+$('editForm').addEventListener('submit',e=>{
+  e.preventDefault();card=readEditor();renderCard();$('editor').close();if(!opened)openGift();
+});
+$('download').addEventListener('click',()=>{
+  const data=readEditor(),root=document.documentElement.cloneNode(true);
+  root.querySelector('#defaults').textContent=JSON.stringify(data).replace(/</g,'\\u003c');
+  root.querySelector('#stage').classList.remove('opened');
+  root.querySelector('#editor').removeAttribute('open');root.querySelector('#status').textContent='';
+  const blob=new Blob(['<!doctype html>\n'+root.outerHTML],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='flower-card.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  $('status').textContent='Открытка сохранена в файл.';
+});
+$('copy').addEventListener('click',async()=>{
+  if(location.protocol==='file:'){
+    $('status').textContent='Для ссылки размести файл на сайте. Пока можно скачать открытку и отправить её файлом.';return;
+  }
+  const url=new URL(location.href),data=readEditor();
+  for(const k of ['to','from','wish'])url.searchParams.set(k,data[k]);
+  try{await navigator.clipboard.writeText(url.href);$('status').textContent='Ссылка скопирована.'}
+  catch{$('status').textContent=url.href}
+});
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else animate()});
+resize();animate();
+</script>
+</body>
+</html>
